@@ -8,3 +8,6 @@
 !/vercel.json
 !/README.md
 !/video-source/
+
+.vercel
+.env*
