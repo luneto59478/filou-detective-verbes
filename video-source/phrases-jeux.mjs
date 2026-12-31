@@ -1,4 +1,4 @@
-// Liste les phrases dites dans les quatre jeux : node phrases-jeux.mjs > phrases.json
+// Liste les phrases dites dans les jeux : node phrases-jeux.mjs > phrases.json
 import fs from "node:fs";
 const s=fs.readFileSync(new URL("../index.html",import.meta.url),"utf8");
 const bout=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));

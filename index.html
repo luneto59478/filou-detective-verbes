@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Filou, le détective des verbes</title>
-<meta name="claude:search" content="Jeu éducatif en français pour apprendre à reconnaître les verbes. Un chat détective présente une courte vidéo, puis quatre petits jeux. Fond de ciel de nuit où chaque bonne réponse allume une étoile. Jeu d'orthographe et de grammaire pour enfant, avec lecture à voix haute.">
+<meta name="claude:search" content="Jeu éducatif en français pour apprendre à reconnaître les verbes. Un chat détective présente une courte vidéo, puis trois petits jeux. Fond de ciel de nuit où chaque bonne réponse allume une étoile. Jeu d'orthographe et de grammaire pour enfant, avec lecture à voix haute.">
 <style>
 :root{color-scheme:light;--nuit:#1d2b53;--nuit2:#31477f;--papier:#fffaf0;--ligne:#d5e0ef;--encre:#22305a;--verbe:#c2410c;--verbe-f:#ffe3cf;--miel:#ffc845;--ok:#1f7a4d;--ok-f:#d9f3e3;--doux:#e9eefb}
 *{box-sizing:border-box}
@@ -28,6 +28,7 @@ p{margin:0 0 12px}
 .jeu b{display:block;font-size:23px;line-height:1.25}
 .jeu span{font-size:18px}
 .jeu .fait{color:var(--ok);font-weight:bold}
+.jeu:last-child{grid-column:1/-1}
 .jeu.grand{grid-column:1/-1;background:var(--miel)}
 .choix{display:flex;flex-wrap:wrap;gap:14px;margin-top:16px}
 .choix button{flex:1 1 180px;min-height:68px;border-radius:20px;background:var(--doux);padding:10px 16px;font-size:26px;font-weight:bold;border:3px solid #b9c7ea}
@@ -123,7 +124,7 @@ $("#maison").onclick=accueil;
 const CHAT=`<svg viewBox="0 0 120 120" role="img" aria-label="Filou le chat détective"><path d="M92 96q26-4 18-34" fill="none" stroke="#e58a2f" stroke-width="10" stroke-linecap="round"/><ellipse cx="60" cy="96" rx="34" ry="22" fill="#e58a2f"/><path d="M28 50 26 20l20 14h28l20-14-2 30z" fill="#e58a2f"/><circle cx="60" cy="58" r="33" fill="#f4a24a"/><ellipse cx="60" cy="70" rx="17" ry="12" fill="#fff3e0"/><circle cx="47" cy="54" r="5" fill="#22305a"/><circle cx="73" cy="54" r="5" fill="#22305a"/><path d="M56 64h8l-4 5zM60 69q-5 7-10 3M60 69q5 7 10 3" fill="#22305a" stroke="#22305a" stroke-width="1.5"/><circle cx="73" cy="54" r="13" fill="none" stroke="#1d2b53" stroke-width="4"/><path d="m82 64 12 14" stroke="#1d2b53" stroke-width="6" stroke-linecap="round"/><path d="M30 34q30-22 60 0l-4 6q-26-14-52 0z" fill="#1d2b53"/></svg>`;
 
 /* Une étoile par question réussie dans les jeux, position stable */
-const faits=()=>Object.keys(S.mots).filter(k=>/^(machine|attrape|queue|etest)-/.test(k)).length;
+const faits=()=>Object.keys(S.mots).filter(k=>/^(machine|attrape|queue)-/.test(k)).length;
 function ciel(){
   let h="";
   for(let i=0,n=faits();i<n;i++){
@@ -139,8 +140,6 @@ const M=(mot,ok,why)=>({haut:`<p>Lève-toi et essaie de le mimer :</p><p class="
   opts:["Oui, c'est un verbe","Non, ce n'est pas un verbe"],ok:ok?0:1,indice:"Essaie avec ton corps. Est-ce quelque chose que l'on fait ?",why});
 const Q=(phrase,ok,why)=>({haut:`<p>Avec ou sans la queue <b>-ent</b> ?</p><p class="gros">${phrase}</p>`,dit:`${phrase.replace("...",ok?"ent":"")}. Avec ou sans la queue -ent ?`,
   opts:["Avec -ent","Sans -ent"],ok:ok?0:1,indice:"Deux questions : est-ce un verbe ? Et sont-ils plusieurs à le faire ? Il faut deux fois oui.",why});
-const E=(av,ap,est,why)=>({haut:`<p>Quel mot va dans le trou ?</p><p class="gros">${av} ___ ${ap}</p>`,dit:`${av} ${est?"est":"et"} ${ap} Quel mot va dans le trou ?`,
-  opts:["et","est"],fixe:1,ok:est?1:0,indice:`Essaie : « ${av} et puis ${ap.slice(0,-1)} ». Si ça marche, c'est ET. Sinon, c'est EST.`,why});
 const JEUX={
  machine:{t:"Mime le mot",d:"Si tu peux le faire, c'est un verbe",
   intro:"Un verbe, c'est ce que l'on fait. Lis le mot, puis essaie de le mimer. Si tu peux le faire, c'est un verbe !",
@@ -169,15 +168,7 @@ const JEUX={
      Q("les chats dorm...",1,"Dormir est un verbe, et les chats sont plusieurs : ils dormENT."),
      Q("tu me fais rire...",0,"Rire est un verbe, mais personne ne dit « ils » ici. Il garde son nom du dictionnaire : rire."),
      Q("mes copines chant...",1,"Chanter est un verbe, et elles sont plusieurs : elles chantENT."),
-     Q("les fleurs...",0,"Il y en a plusieurs, mais une fleur est une chose. Les choses prennent un s, pas -ent.")]},
- etest:{t:"ET ou EST ?",d:"Deux mots qui se ressemblent",
-  intro:"EST, c'est le verbe être. ET, c'est un petit mot qui attache, comme de la colle. Mon astuce : si on peut dire « et puis », c'est ET. Sinon, c'est EST.",
-  q:[E("Le chat","petit.",1,"« Le chat et puis petit », ça ne va pas. Alors c'est EST, le verbe être."),
-     E("Un chien","un chat.",0,"Un chien et puis un chat : ça marche ! ET colle les deux animaux ensemble."),
-     E("La mer","bleue.",1,"« La mer et puis bleue », ça ne va pas. Alors c'est EST, le verbe être."),
-     E("Je chante","je danse.",0,"Je chante et puis je danse : ça marche ! ET attache deux choses que je fais."),
-     E("Mamie","gentille.",1,"« Mamie et puis gentille », ça ne va pas. Alors c'est EST, le verbe être."),
-     E("Du pain","du beurre.",0,"Du pain et puis du beurre : ça marche ! Miam !")]}
+     Q("les fleurs...",0,"Il y en a plusieurs, mais une fleur est une chose. Les choses prennent un s, pas -ent.")]}
 };
 const focus=()=>{const h=app.querySelector("h1,h2");if(h){h.tabIndex=-1;h.style.outline="none";h.focus({preventScroll:true})}scrollTo(0,0)};
 
