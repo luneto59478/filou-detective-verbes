@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filou, le détective des verbes</title>
+<meta name="claude:search" content="Jeu éducatif en français pour apprendre à reconnaître les verbes. Un chat détective présente une courte vidéo, puis quatre petits jeux. Fond de ciel de nuit où chaque bonne réponse allume une étoile. Jeu d'orthographe et de grammaire pour enfant, avec lecture à voix haute.">
+<style>
+:root{color-scheme:light;--nuit:#1d2b53;--nuit2:#31477f;--papier:#fffaf0;--ligne:#d5e0ef;--encre:#22305a;--verbe:#c2410c;--verbe-f:#ffe3cf;--miel:#ffc845;--ok:#1f7a4d;--ok-f:#d9f3e3;--doux:#e9eefb}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Andika,"Trebuchet MS",Verdana,sans-serif;font-size:21px;line-height:1.5;color:var(--encre);background:linear-gradient(var(--nuit),var(--nuit2) 75%) fixed}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+button:focus-visible,input:focus-visible{outline:4px solid var(--miel);outline-offset:3px}
+#ciel{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+header,main{position:relative;max-width:820px;margin:auto;padding:14px 16px}
+header{display:flex;gap:10px;align-items:center;color:#fff}
+header .sp{flex:1}
+.rond{background:#ffffff26;color:#fff;border-radius:16px;min-height:48px;padding:6px 16px}
+.carte{background:var(--papier);border-radius:26px;padding:24px;margin-bottom:18px}
+h1{font-size:34px;line-height:1.15;margin:0 0 10px}
+h2{font-size:26px;line-height:1.2;margin:0 0 10px}
+p{margin:0 0 12px}
+.filou{display:flex;gap:16px;align-items:center}
+.filou svg{width:110px;flex:none}
+.jeux{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.jeu{background:var(--papier);border-radius:22px;padding:18px;text-align:left}
+.jeu b{display:block;font-size:23px;line-height:1.25}
+.jeu span{font-size:18px}
+.jeu .fait{color:var(--ok);font-weight:bold}
+.jeu.grand{grid-column:1/-1;background:var(--miel)}
+.choix{display:flex;flex-wrap:wrap;gap:14px;margin-top:16px}
+.choix button{flex:1 1 180px;min-height:68px;border-radius:20px;background:var(--doux);padding:10px 16px;font-size:26px;font-weight:bold;border:3px solid #b9c7ea}
+.choix button.non{opacity:.4}
+.choix button.oui{background:var(--ok-f);border-color:var(--ok)}
+.bulle{border-radius:18px;padding:14px 18px;margin-top:16px;background:var(--doux)}
+.bulle.bien{background:var(--ok-f)}
+.bulle p:last-child{margin:0}
+.suite{display:inline-block;margin-top:16px;background:var(--nuit);color:#fff;border-radius:20px;min-height:60px;padding:10px 28px;font-weight:bold}
+.machine{background:var(--nuit);color:#fff;border-radius:20px;padding:16px 20px;font-size:25px}
+.machine div{padding:3px 0}
+.machine i{font-style:normal;color:var(--miel);font-weight:bold}
+.gros{font-size:34px;font-weight:bold;text-align:center;margin:10px 0}
+.phrase{font-size:30px;line-height:1.7}
+.phrase button{background:none;padding:4px 7px;border-radius:12px;min-height:48px}
+.phrase button.v,.verbe{background:var(--verbe-f);color:var(--verbe);font-weight:bold;border-radius:10px;padding:0 6px}
+.pts{font-size:18px;opacity:.85}
+input[type=text]{border:3px solid #b9c7ea;border-radius:16px;padding:10px 14px;width:100%;max-width:320px;background:#fff}
+dialog{border:0;border-radius:26px;padding:24px;background:var(--papier);color:var(--encre);width:min(520px,92vw);max-height:88vh;overflow:auto}
+dialog::backdrop{background:#0a1230b0}
+#voix-liste label{display:flex;gap:12px;align-items:center;min-height:52px;border-bottom:2px solid var(--ligne)}
+#voix-liste input{width:24px;height:24px;flex:none}
+#vitesse{display:block;width:100%;margin:0;height:44px}
+#dlg label[for]{display:block;margin-top:14px}
+details{font-size:18px}summary{cursor:pointer;font-weight:bold;min-height:36px}
+details li{margin-bottom:6px}
+@media(max-width:600px){.jeux{grid-template-columns:1fr}.filou svg{width:78px}h1{font-size:28px}.carte{padding:18px}.phrase{font-size:26px}}
+</style>
+</head>
+<body>
+<svg id="ciel" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+<header>
+  <button class="rond" id="maison">Accueil</button><span class="sp"></span>
+  <button class="rond" id="relire">Réécouter</button>
+  <button class="rond" id="son">Voix</button>
+</header>
+<dialog id="dlg" aria-labelledby="dlg-t"><h2 id="dlg-t">Choisis la voix de Filou</h2><p>Touche une voix pour l'écouter.</p><div id="voix-liste"></div>
+<label for="vitesse">Vitesse : lente à rapide</label><input type="range" id="vitesse" min="0.7" max="1.1" step="0.05"><button class="suite" id="dlg-ok">C'est choisi</button></dialog>
+<main id="app" aria-live="polite"><section class="carte"><h2>Filou arrive...</h2></section></main>
+
+<script src="voix-jeux.js"></script>
+<script>
+const CLE="filou-verbes-v1";
+let S={nom:"",voix:true,mots:{},jeux:{}};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(CLE)||"{}"))}catch(e){}
+const garder=()=>{try{localStorage.setItem(CLE,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s), app=$("#app");
+const esc=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- Voix ---------- */
+let dernier="";
+/* Voix françaises, les plus naturelles d'abord */
+const note=v=>(/natural|neural|premium|enhanced|améliorée/i.test(v.name)?4:0)+(/eloise|denise|vivienne|audrey|amelie|amélie|aurélie|google/i.test(v.name)?2:0)+(/^fr[-_]FR/i.test(v.lang)?1:0);
+const voixFr=()=>("speechSynthesis" in window?speechSynthesis.getVoices():[]).filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>note(b)-note(a));
+const parle=t=>t.replace(/<[^>]+>/g,"").replace(/(^|[^'’A-Z])(EST|ET|AS)\b/g,(m,a,b)=>a+[...b].join(", ")).toLowerCase().replace(/-ent\b/g,"e, n, t");
+/* Voix de Filou : phrases des jeux enregistrées dans voix-jeux.js. */
+if(!S.filou){S.filou=1;S.voixId="filou"}
+const son=new Audio(),urls={};
+function taire(){son.pause();if("speechSynthesis" in window)speechSynthesis.cancel()}
+function jouerSon(t){
+  urls[t]=urls[t]||URL.createObjectURL(new Blob([Uint8Array.from(atob(VOIX_JEUX[t]),c=>c.charCodeAt(0))],{type:"audio/mpeg"}));
+  son.src=urls[t];son.playbackRate=(S.vitesse||.9)/.9;son.play().catch(()=>{});
+}
+function dire(t,force){
+  taire();
+  if((S.voix||force)&&S.voixId==="filou"&&window.VOIX_JEUX&&VOIX_JEUX[t]){dernier=t;return jouerSon(t)}
+  dernier=t;
+  if(!("speechSynthesis" in window))return;
+  speechSynthesis.cancel();
+  if(!S.voix&&!force)return;
+  const u=new SpeechSynthesisUtterance(parle(t));
+  u.lang="fr-FR";u.rate=S.vitesse||.9;
+  const v=voixFr().find(v=>v.voiceURI===S.voixId)||voixFr()[0];if(v){u.voice=v;u.lang=v.lang}
+  speechSynthesis.speak(u);
+}
+$("#relire").onclick=()=>dire(dernier,true);
+function boutonSon(){$("#son").textContent=S.voix?"Voix":"Voix coupée"}
+function reglages(){
+  const l=voixFr(),act=!S.voix?"":S.voixId==="filou"?"filou":(l.find(v=>v.voiceURI===S.voixId)||l[0]||{}).voiceURI;
+  $("#voix-liste").innerHTML=`<label><input type="radio" name="vx" value="" ${S.voix?"":"checked"}> Sans voix, je lis avec un grand</label><label><input type="radio" name="vx" value="filou" ${act==="filou"?"checked":""}> Filou, comme dans la vidéo</label>`+
+    l.map(v=>`<label><input type="radio" name="vx" value="${esc(v.voiceURI)}" ${v.voiceURI===act?"checked":""}> ${esc(v.name.replace(/^Microsoft |\s*-\s*French.*$/g,""))}</label>`).join("")+
+    "";
+  $("#vitesse").value=S.vitesse||.9;
+}
+const essai=()=>dire("Bonjour ! Je suis Filou, le chat détective.");
+$("#son").onclick=()=>{reglages();$("#dlg").showModal()};
+$("#voix-liste").onchange=e=>{S.voix=!!e.target.value;if(S.voix)S.voixId=e.target.value;garder();boutonSon();essai()};
+$("#vitesse").onchange=e=>{S.vitesse=+e.target.value;garder();essai()};
+$("#dlg-ok").onclick=()=>$("#dlg").close();
+if("speechSynthesis" in window)speechSynthesis.onvoiceschanged=()=>{if($("#dlg").open)reglages()};
+$("#maison").onclick=accueil;
+
+const CHAT=`<svg viewBox="0 0 120 120" role="img" aria-label="Filou le chat détective"><path d="M92 96q26-4 18-34" fill="none" stroke="#e58a2f" stroke-width="10" stroke-linecap="round"/><ellipse cx="60" cy="96" rx="34" ry="22" fill="#e58a2f"/><path d="M28 50 26 20l20 14h28l20-14-2 30z" fill="#e58a2f"/><circle cx="60" cy="58" r="33" fill="#f4a24a"/><ellipse cx="60" cy="70" rx="17" ry="12" fill="#fff3e0"/><circle cx="47" cy="54" r="5" fill="#22305a"/><circle cx="73" cy="54" r="5" fill="#22305a"/><path d="M56 64h8l-4 5zM60 69q-5 7-10 3M60 69q5 7 10 3" fill="#22305a" stroke="#22305a" stroke-width="1.5"/><circle cx="73" cy="54" r="13" fill="none" stroke="#1d2b53" stroke-width="4"/><path d="m82 64 12 14" stroke="#1d2b53" stroke-width="6" stroke-linecap="round"/><path d="M30 34q30-22 60 0l-4 6q-26-14-52 0z" fill="#1d2b53"/></svg>`;
+
+/* Une étoile par question réussie dans les jeux, position stable */
+const faits=()=>Object.keys(S.mots).filter(k=>/^(machine|attrape|queue|etest)-/.test(k)).length;
+function ciel(){
+  let h="";
+  for(let i=0,n=faits();i<n;i++){
+    const x=(i*61.8+7)%98+1,y=(i*37.3+5)%94+2;
+    h+=`<ellipse cx="${x}" cy="${y}" rx=".32" ry=".5" fill="#ffc845"/>`;
+  }
+  $("#ciel").innerHTML=h;
+}
+
+/* ---------- Les jeux ---------- */
+const M=(mot,ok,why)=>({haut:`<p>Lève-toi et essaie de le mimer :</p><p class="gros">${mot}</p><p>Peux-tu le faire ?</p>`,
+  dit:`${mot}. Lève-toi et essaie de le mimer. Peux-tu le faire ?`,
+  opts:["Oui, c'est un verbe","Non, ce n'est pas un verbe"],ok:ok?0:1,indice:"Essaie avec ton corps. Est-ce quelque chose que l'on fait ?",why});
+const Q=(phrase,ok,why)=>({haut:`<p>Avec ou sans la queue <b>-ent</b> ?</p><p class="gros">${phrase}</p>`,dit:`${phrase.replace("...",ok?"ent":"")}. Avec ou sans la queue -ent ?`,
+  opts:["Avec -ent","Sans -ent"],ok:ok?0:1,indice:"Deux questions : est-ce un verbe ? Et sont-ils plusieurs à le faire ? Il faut deux fois oui.",why});
+const E=(av,ap,est,why)=>({haut:`<p>Quel mot va dans le trou ?</p><p class="gros">${av} ___ ${ap}</p>`,dit:`${av} ${est?"est":"et"} ${ap} Quel mot va dans le trou ?`,
+  opts:["et","est"],fixe:1,ok:est?1:0,indice:`Essaie : « ${av} et puis ${ap.slice(0,-1)} ». Si ça marche, c'est ET. Sinon, c'est EST.`,why});
+const JEUX={
+ machine:{t:"Mime le mot",d:"Si tu peux le faire, c'est un verbe",
+  intro:"Un verbe, c'est ce que l'on fait. Lis le mot, puis essaie de le mimer. Si tu peux le faire, c'est un verbe !",
+  q:[M("sauter",1,"Tu peux sauter ! Sauter, c'est un verbe."),
+     M("cadeau",0,"On ne peut pas « cadeauter » ! Un cadeau, c'est une chose."),
+     M("rire",1,"Ha ha ha ! Rire, on peut le faire. C'est un verbe."),
+     M("papy",0,"Papy, c'est une personne. Ce n'est pas un verbe."),
+     M("dormir",1,"Chut... Dormir, on peut le faire. C'est un verbe."),
+     M("maison",0,"Une maison, c'est une chose. Ce n'est pas un verbe."),
+     M("manger",1,"Miam ! Manger, on peut le faire. C'est un verbe."),
+     {haut:`<p>Deux petits verbes se cachent. On ne peut pas les mimer, on les apprend par cœur :</p><p class="phrase">Filou <span class="verbe">est</span> content.<br>Filou <span class="verbe">a</span> une étoile.</p><p>Quels sont les deux verbes cachés ?</p>`,
+      dit:"Deux petits verbes se cachent. On ne peut pas les mimer, on les apprend par cœur. Filou est content. Filou a une étoile. Quels sont les deux verbes cachés ?",
+      opts:["EST et A","CONTENT et ÉTOILE"],ok:0,indice:"Regarde les mots orange.",why:"EST, c'est le verbe être. A, c'est le verbe avoir."}]},
+ attrape:{t:"Attrape le verbe",d:"Qu'est-ce qu'il fait ?",
+  intro:"Dans chaque phrase, un verbe se cache. Touche-le ! Pour le trouver, pose la question magique : qu'est-ce qu'il fait ?",
+  q:[{m:"Le chat dort sur le lit.",v:2,h:"Qu'est-ce qu'il fait, le chat ? Il dort !",why:"Il dort : c'est le verbe dormir."},
+     {m:"Papy raconte une blague.",v:1,h:"Qu'est-ce qu'il fait, Papy ? Il raconte !",why:"Il raconte : c'est le verbe raconter."},
+     {m:"Les enfants jouent dans le sable.",v:2,h:"Qu'est-ce qu'ils font, les enfants ? Ils jouent !",why:"Ils jouent : c'est le verbe jouer. Ils sont plusieurs, alors il a sa queue -ent !"},
+     {m:"Nous mangeons une mangue.",v:1,h:"Qu'est-ce que nous faisons ? Nous mangeons !",why:"Nous mangeons : c'est le verbe manger."},
+     {m:"Ma maison est jolie.",v:2,h:"Cherche un petit verbe caché : EST ou A.",why:"EST, c'est le verbe être, le roi des cachottiers."},
+     {m:"Tu as un beau vélo.",v:1,h:"Cherche un petit verbe caché. Avec TU, le verbe avoir s'écrit AS.",why:"AS, c'est le verbe avoir."}]},
+ queue:{t:"La queue du chat",d:"Quand met-on -ent ?",
+  intro:"La fin -ent, c'est comme la queue d'un chat : on la voit, mais elle ne fait pas de bruit. Seuls les verbes la portent, et seulement quand ils sont plusieurs : ils jouent, elles rient.",
+  q:[Q("les enfants jou...",1,"Jouer est un verbe, et les enfants sont plusieurs : ils jouENT."),
+     Q("un souvenir...",0,"Un souvenir, c'est une chose. Pas un verbe, donc pas de queue !"),
+     Q("les chats dorm...",1,"Dormir est un verbe, et les chats sont plusieurs : ils dormENT."),
+     Q("tu me fais rire...",0,"Rire est un verbe, mais personne ne dit « ils » ici. Il garde son nom du dictionnaire : rire."),
+     Q("mes copines chant...",1,"Chanter est un verbe, et elles sont plusieurs : elles chantENT."),
+     Q("les fleurs...",0,"Il y en a plusieurs, mais une fleur est une chose. Les choses prennent un s, pas -ent.")]},
+ etest:{t:"ET ou EST ?",d:"Deux mots qui se ressemblent",
+  intro:"EST, c'est le verbe être. ET, c'est un petit mot qui attache, comme de la colle. Mon astuce : si on peut dire « et puis », c'est ET. Sinon, c'est EST.",
+  q:[E("Le chat","petit.",1,"« Le chat et puis petit », ça ne va pas. Alors c'est EST, le verbe être."),
+     E("Un chien","un chat.",0,"Un chien et puis un chat : ça marche ! ET colle les deux animaux ensemble."),
+     E("La mer","bleue.",1,"« La mer et puis bleue », ça ne va pas. Alors c'est EST, le verbe être."),
+     E("Je chante","je danse.",0,"Je chante et puis je danse : ça marche ! ET attache deux choses que je fais."),
+     E("Mamie","gentille.",1,"« Mamie et puis gentille », ça ne va pas. Alors c'est EST, le verbe être."),
+     E("Du pain","du beurre.",0,"Du pain et puis du beurre : ça marche ! Miam !")]}
+};
+const focus=()=>{const h=app.querySelector("h1,h2");if(h){h.tabIndex=-1;h.style.outline="none";h.focus({preventScroll:true})}scrollTo(0,0)};
+
+function accueil(){
+  const n=faits();
+  app.innerHTML=`<section class="carte"><div class="filou">${CHAT}<div><h1>${S.nom?"Bonjour "+esc(S.nom)+" !":"Bonjour !"}</h1><p>Je suis Filou, le chat détective. Je cherche les verbes. Tu m'aides ?</p></div></div>
+  ${S.nom?"":`<form id="fn"><label for="nom">Comment t'appelles-tu ?</label><br><input type="text" id="nom" maxlength="20" autocomplete="off"> <button class="suite">C'est moi !</button></form>`}</section>
+  <div class="jeux"><button class="jeu grand" id="vid"><b>Regarde la vidéo</b><span>Filou explique ce qu'est un verbe</span></button>${Object.entries(JEUX).map(([k,j],i)=>`<button class="jeu" data-j="${k}"><b>${i+1}. ${j.t}</b><span>${j.d}</span>${S.jeux[k]?'<br><span class="fait">Réussi !</span>':""}</button>`).join("")}</div>
+  <section class="carte" style="margin-top:18px"><details><summary>Pour les grands</summary><ul>
+  <li>Dix minutes suffisent. Un jeu par jour.</li>
+  <li>Commencez par la vidéo, puis les jeux dans l'ordre. Chaque bonne réponse allume une étoile.</li>
+  <li>À 6 ans, retenir « un verbe, c'est ce que l'on fait » suffit largement. Le mime a une limite : être et avoir s'apprennent par cœur. Le reste viendra à l'école.</li>
+  <li>Les réponses restent sur cet appareil. Rien n'est envoyé.</li></ul>
+  <button class="suite" id="raz">Tout recommencer</button></details></section>`;
+  document.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>intro(b.dataset.j));
+  $("#vid").onclick=video;
+  if($("#fn"))$("#fn").onsubmit=e=>{e.preventDefault();S.nom=$("#nom").value.trim();garder();accueil()};
+  $("#raz").onclick=e=>{const b=e.currentTarget;if(!b.dataset.sur){b.dataset.sur=1;b.textContent="Toucher encore pour tout effacer"}else{S={nom:"",voix:S.voix,mots:{},jeux:{}};garder();accueil()}};
+  ciel();focus();dire("Je suis Filou, le chat détective. Je cherche les verbes. Tu m'aides ?");
+}
+let filmURL="";
+function video(){
+  taire();dernier="Un verbe, c'est ce que l'on fait.";
+  app.innerHTML=`<section class="carte"><h2>C'est quoi, un verbe ?</h2><video controls playsinline preload="metadata" style="width:100%;border-radius:16px;background:#1d2b53"></video><p id="att" style="margin-top:12px">La vidéo arrive...</p><p>Regarde, écoute, et fais comme Filou !</p><button class="suite" id="go">Maintenant, je joue</button></section>`;
+  const v=$("video"),pret=u=>{v.src=u;const a=$("#att");if(a&&v.isConnected)a.remove()};
+  /* Chargée en entier d'abord : l'iPad refuse sinon certaines vidéos. En fichier local, lecture directe. */
+  if(filmURL)pret(filmURL);
+  else if(location.protocol==="file:")pret("filou-verbe.mp4");
+  else fetch("filou-verbe.mp4").then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>pret(filmURL=URL.createObjectURL(new Blob([b],{type:"video/mp4"})))).catch(()=>pret("filou-verbe.mp4"));
+  $("#go").onclick=()=>intro("machine");focus();
+}
+function intro(k){
+  const j=JEUX[k];
+  app.innerHTML=`<section class="carte"><h2>${j.t}</h2><div class="filou">${CHAT}<p>${j.intro}</p></div><button class="suite" id="go">On joue !</button></section>`;
+  $("#go").onclick=()=>jouer(k,0);focus();dire(j.intro);
+}
+function jouer(k,i){
+  const j=JEUX[k];
+  if(i>=j.q.length){
+    S.jeux[k]=1;garder();
+    const t="Bravo ! Tu es un vrai détective des verbes.";
+    app.innerHTML=`<section class="carte"><div class="filou">${CHAT}<h2>${t}</h2></div><button class="suite" id="go">Retour aux jeux</button></section>`;
+    $("#go").onclick=accueil;focus();dire(t);return;
+  }
+  const q=j.q[i],suite=()=>{S.mots[k+"-"+i]=1;garder();ciel();jouer(k,i+1)};
+  app.innerHTML=`<section class="carte"><p class="pts">${j.t}, question ${i+1} sur ${j.q.length}</p><div id="z"></div></section>`;
+  if(k==="attrape"){
+    $("#z").innerHTML=`<h2>Touche le verbe</h2><p class="phrase">${q.m.split(" ").map((m,n)=>`<button data-n="${n}">${m}</button>`).join(" ")}</p><div id="r"></div>`;
+    let fini=0;
+    document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{
+      if(fini)return;
+      if(+b.dataset.n===q.v){fini=1;b.className="v";bulle($("#r"),q.why,suite)}
+      else bulle($("#r"),q.h);
+    });
+    focus();dire("Touche le verbe. "+q.m);
+  }else{question($("#z"),q,suite);focus()}
+}
+function bulle(z,t,suite,label){
+  z.innerHTML=`<div class="bulle ${suite?"bien":""}"><p>${suite?"<b>Bien vu !</b> ":"<b>Essaie encore.</b> "}${t}</p></div>${suite?`<button class="suite" id="su">${label||"Continuer"}</button>`:""}`;
+  if(suite){$("#su").onclick=suite;$("#su").focus({preventScroll:true});$("#su").scrollIntoView({block:"nearest"})}
+  dire((suite?"Bien vu ! ":"Essaie encore. ")+t);
+}
+function question(z,q,suite){
+  const ordre=q.opts.map((o,n)=>n);
+  z.innerHTML=`${q.haut}<div class="choix">${ordre.map(n=>`<button data-o="${n}">${q.opts[n]}</button>`).join("")}</div><div class="rep"></div>`;
+  let fini=0;
+  z.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{
+    if(fini)return;
+    if(+b.dataset.o===q.ok){fini=1;b.className="oui";bulle(z.querySelector(".rep"),q.why,suite,q.label)}
+    else{b.className="non";bulle(z.querySelector(".rep"),q.indice)}
+  });
+  dire(q.dit);
+}
+
+boutonSon();accueil();
+</script>
+</body>
+</html>

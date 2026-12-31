@@ -1,0 +1,10 @@
+# Rien n'est envoyé sauf cette liste
+/*
+!/.gitignore
+!/.vercelignore
+!/index.html
+!/filou-verbe.mp4
+!/voix-jeux.js
+!/vercel.json
+!/README.md
+!/video-source/

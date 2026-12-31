@@ -1,0 +1,126 @@
+<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><title>Film Filou</title>
+<body style="margin:0;background:#111"><canvas id="c" width="1280" height="720" style="max-width:100%"></canvas>
+<script>
+const cv=document.getElementById("c"),g=cv.getContext("2d");
+const NUIT="#1d2b53",PAP="#fffaf0",MIEL="#ffc845",VB="#c2410c",VF="#ffe3cf",ENC="#22305a",VERT="#1f7a4d";
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>{x=cl(x);return 1-(1-x)**3};
+const pop=x=>{x=cl(x);return x<=0?0:1+Math.sin(x*Math.PI)*.18*(1-x)-(1-x)**3};
+function txt(s,x,y,size,col=ENC,al="center",b=true){g.font=`${b?"bold ":""}${size}px "Trebuchet MS",sans-serif`;g.fillStyle=col;g.textAlign=al;g.textBaseline="middle";g.fillText(s,x,y)}
+/* phrase avec verbe entre * * */
+function phrase(s,x,y,size,montre=1,col=ENC){
+  g.font=`bold ${size}px "Trebuchet MS",sans-serif`;
+  const p=s.split("*").map((t,i)=>({t,v:i%2,w:g.measureText(t).width}));
+  let X=x-p.reduce((a,q)=>a+q.w,0)/2;
+  for(const q of p){if(q.v&&montre>0){g.globalAlpha=montre;g.fillStyle=VF;g.beginPath();g.roundRect(X-6,y-size*.65,q.w+12,size*1.3,14);g.fill();g.globalAlpha=1}
+    txt(q.t,X,y,size,q.v&&montre>.5?VB:col,"left");X+=q.w}
+}
+function carte(x,y,w,h,f=PAP){g.fillStyle=f;g.beginPath();g.roundRect(x,y,w,h,30);g.fill()}
+const P=s=>new Path2D(s);
+const queue=P("M92 96q26-4 18-34"),oreilles=P("M28 50 26 20l20 14h28l20-14-2 30z"),nez=P("M56 64h8l-4 5z"),bouche=P("M60 69q-5 7-10 3M60 69q5 7 10 3"),triste=P("M50 76q10-9 20 0"),manche=P("m82 64 12 14"),bandeau=P("M30 34q30-22 60 0l-4 6q-26-14-52 0z");
+function rond(x,y,rx,ry,f){g.fillStyle=f;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()}
+/* x,y = pieds du chat */
+function chat(x,y,s,o={}){
+  g.save();g.translate(x,y);g.rotate(o.rot||0);g.scale(s*(o.sx||1),s*(o.sy||1));g.translate(-60,-118);g.lineCap="round";
+  g.strokeStyle="#e58a2f";g.lineWidth=10;g.stroke(queue);rond(60,96,34,22,"#e58a2f");g.fill(oreilles);rond(60,58,33,33,"#f4a24a");rond(60,70,17,12,"#fff3e0");
+  g.strokeStyle=ENC;g.lineWidth=3;
+  if(o.dort)for(const X of[47,73]){g.beginPath();g.arc(X,52,5,.2,Math.PI-.2);g.stroke()}
+  else{rond(47,54,5,5,ENC);rond(73,54,5,5,ENC)}
+  g.fillStyle=ENC;g.fill(nez);g.lineWidth=2;g.stroke(o.triste?triste:bouche);
+  g.strokeStyle=NUIT;g.lineWidth=4;g.beginPath();g.arc(73,54,13,0,7);g.stroke();g.lineWidth=6;g.stroke(manche);g.fillStyle=NUIT;g.fill(bandeau);g.restore();
+}
+function etoile(x,y,r,a=0){g.fillStyle=MIEL;g.beginPath();for(let i=0;i<10;i++){const R=i%2?r*.45:r,q=a-Math.PI/2+i*Math.PI/5;g.lineTo(x+R*Math.cos(q),y+R*Math.sin(q))}g.fill()}
+function cadeau(x,y,s){g.save();g.translate(x,y);g.scale(s,s);g.fillStyle="#3b82c4";g.fillRect(-50,-70,100,70);g.fillStyle="#2f6aa3";g.fillRect(-58,-88,116,24);g.fillStyle=MIEL;g.fillRect(-9,-88,18,88);g.strokeStyle=MIEL;g.lineWidth=8;g.beginPath();g.ellipse(-20,-100,20,11,.4,0,7);g.stroke();g.beginPath();g.ellipse(20,-100,20,11,-.4,0,7);g.stroke();g.restore()}
+function mangue(x,y,s){g.save();g.translate(x,y);g.rotate(-.4);rond(0,0,38*s,28*s,"#f59e0b");rond(12*s,-6*s,20*s,14*s,"#ef6a4a");g.restore()}
+function fond(t){const d=g.createLinearGradient(0,0,0,720);d.addColorStop(0,NUIT);d.addColorStop(1,"#31477f");g.fillStyle=d;g.fillRect(0,0,1280,720);
+  for(let i=0;i<34;i++){g.globalAlpha=.35+.3*Math.sin(t*1.5+i*2);rond((i*397)%1280,(i*211)%430,2.2,2.2,"#fff")}g.globalAlpha=1;
+  g.fillStyle="#263a6b";g.beginPath();g.ellipse(640,790,1000,190,0,0,7);g.fill()}
+const saut=t=>Math.abs(Math.sin(t*3.6));
+/* Une action jouée par Filou : 0 saute, 1 dort, 2 danse, 3 mange */
+function action(i,u,x=640,s=2.6){
+  if(i===0){const h=saut(u);chat(x,640-h*90,s,{sy:.92+h*.12,sx:1.06-h*.08})}
+  if(i===1){chat(x,640,s,{dort:1,sy:1+Math.sin(u*2)*.025});["z","Z","Z"].forEach((z,n)=>{const p=(u*.5+n*.33)%1;g.globalAlpha=1-p;txt(z,x+150+p*90,450-p*150,40+n*14,"#fff")});g.globalAlpha=1}
+  if(i===2){chat(x+Math.sin(u*4)*90,640,s,{rot:Math.sin(u*8)*.16});["♪","♫","♪"].forEach((z,n)=>txt(z,x-260+n*260,310+Math.sin(u*4+n)*18,64,MIEL))}
+  if(i===3){chat(x,640,s,{sy:1+Math.abs(Math.sin(u*7))*.03});const k=1.5-Math.floor(u*1.2)*.3;if(k>0)mangue(x,560,k)}
+}
+const SC=[
+ {d:8,f(t){const k=pop(t/.7);txt("C'est quoi, un verbe ?",640,150,76*Math.max(k,.01),"#fff");chat(640,640,2.9,{rot:Math.sin(t*2)*.04});if(t>4.2)txt("Filou mène l'enquête !",640,240,40,MIEL)}},
+ {d:21.6,f(t){
+   txt("Un verbe, c'est ce que l'on fait.",640,75,54,"#fff");
+   if(t<4.8){chat(640,640,2.6);return}
+   const i=Math.min(3,Math.floor((t-4.8)/4.2)),u=t-4.8-i*4.2;
+   action(i,u);carte(390,130,500,110);phrase(["Filou *saute*.","Filou *dort*.","Filou *danse*.","Filou *mange*."][i],640,185,60,cl((u-.6)*3))
+ }},
+ {d:23,f(t){
+   txt("Lève-toi et fais comme Filou !",640,75,54,"#fff");
+   if(t<4.5){chat(640,640,2.6,{rot:Math.sin(t*3)*.05});return}
+   if(t<18){const i=Math.min(2,Math.floor((t-4.5)/4.5)),u=t-4.5-i*4.5;action(i,u);carte(440,130,400,110,MIEL);txt(["Saute !","Dors !","Danse !"][i],640,187,64);return}
+   carte(250,130,780,170);txt("Tu as pu le faire ?",640,180,46);txt("Alors, c'est un verbe !",640,245,50,VB);chat(640,640,2.4,{rot:Math.sin(t*8)*.08})
+ }},
+ {d:14,f(t){
+   txt("Et « cadeau » ? Peux-tu le faire ?",640,75,52,"#fff");
+   cadeau(1000,630,2);chat(270,640,2.6,{triste:t>3&&t<9,rot:t>5?Math.sin(t*9)*.07*cl(8-t):0});
+   if(t>5)txt("Non !",640,220,96*Math.max(pop((t-5)/.5),.01),MIEL);
+   if(t>7.5){carte(450,330,390,190);txt("Un cadeau,",645,380,40);txt("c'est une chose.",645,430,40);txt("Pas un verbe.",645,480,40,VB)}
+ }},
+ {d:15,f(t){
+   txt("La question magique du détective",640,75,52,"#fff");
+   carte(190,125,900,110);phrase("Le chat *mange* une mangue.",640,180,56,t>9?ease((t-9)*2):0);
+   action(3,t%4.2,330);
+   if(t>5.9){carte(570,300,590,105,MIEL);txt("Qu'est-ce qu'il fait ?",865,353,50)}
+   if(t>9){carte(570,440,590,105);phrase("Il *mange* !",865,493,56)}
+ }},
+ {d:17,f(t){
+   txt("À toi ! Trouve le verbe.",640,75,54,"#fff");const ok=t>11.8;
+   carte(140,125,1000,110);phrase("Filou *danse* sous les étoiles.",640,180,56,ok?ease((t-11.8)*2):0);
+   chat(560+Math.sin(t*4)*70,640,2.5,{rot:Math.sin(t*8)*.14});
+   if(t>5.2&&!ok)txt("Qu'est-ce qu'il fait ?",640,290,42,MIEL);
+   if(t>6.8&&!ok){const n=5-Math.floor(t-6.8),p=(t-6.8)%1;rond(1100,450,70,70,MIEL);txt(n,1100,454,80-p*14)}
+   if(ok){for(let i=0;i<8;i++){const a=i*Math.PI/4+t*.3,r=ease(t-11.8)*300;etoile(560+Math.cos(a)*r*1.4,480+Math.sin(a)*r*.45,18,a)}
+     if(t>12)txt("Il danse ! Bien joué !",640,290,48,MIEL)}
+ }},
+ {d:14.5,f(t){
+   txt("Deux petits verbes se cachent",640,75,52,"#fff");const b=t>5.8;
+   chat(240,640,2.6,{rot:Math.sin(t*2)*.03});if(b)etoile(410,350+Math.sin(t*3)*10,55,t*.4);
+   carte(490,130,720,150);phrase("Filou *est* content.",850,205,54);
+   if(b){carte(490,300,720,150);phrase("Filou *a* une étoile.",850,375,54)}
+   if(t>8.5){txt("On ne peut pas les mimer.",850,510,42,"#fff");txt("On les apprend par cœur !",850,570,42,MIEL)}
+ }},
+ {d:11,f(t){
+   carte(190,90,900,230);txt("Un verbe,",640,150,50);txt("c'est ce que l'on fait !",640,215,54,VB);if(t>3.8)txt("Demande : « Qu'est-ce qu'il fait ? »",640,280,38);
+   const h=t>7.2?saut(t):0;chat(640,660-h*50,2.3);if(t>7.2){txt("Bravo,",300,520,58,MIEL);txt("détective !",980,520,58,MIEL)}
+ }}];
+let deb=0;for(const s of SC){s.t0=deb;deb+=s.d}const DUREE=deb;
+function draw(t){fond(t);const s=SC.findLast(s=>t>=s.t0)||SC[0],u=t-s.t0;g.save();g.globalAlpha=1;s.f(u);g.restore();
+  const v=Math.max(1-u/.35,1-(s.d-u)/.35);if(v>0){g.globalAlpha=cl(v);g.fillStyle=NUIT;g.fillRect(0,0,1280,720);g.globalAlpha=1}}
+/* Musique douce fabriquée ici, aucun fichier extérieur */
+function musique(ac,dest,t0){
+  const m=ac.createGain();m.gain.value=.42;m.connect(dest);
+  const note=(f,t,v,d,type="sine")=>{const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+.01);a.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(a).connect(m);o.start(t);o.stop(t+d)};
+  const gam=[523.25,587.33,659.25,783.99,880,1046.5],mel=[0,2,3,2,4,3,2,-1,1,3,4,3,5,4,3,-1],bas=[130.81,110,87.31,98];
+  for(let i=0,t=0;t<DUREE-2;i++,t=i*.42){const n=mel[i%16];if(n>=0)note(gam[n],t0+t,.13,.8);if(i%8===0)note(bas[(i/8)%4]*2,t0+t,.16,2.4,"triangle")}
+  const ding=t=>[1046.5,1318.5,1568].forEach((f,i)=>note(f,t0+t+i*.09,.22,1));
+  SC.forEach(s=>note(392,t0+s.t0+.1,.2,.4,"triangle"));
+  ding(SC[2].t0+22.2);note(196,t0+SC[3].t0+4.6,.35,.4,"triangle");note(155.6,t0+SC[3].t0+4.8,.3,.4,"triangle");
+  for(let i=0;i<5;i++)note(880,t0+SC[5].t0+6.8+i,.15,.15);ding(SC[5].t0+11.6);ding(SC[7].t0+9.4);
+  return m;
+}
+/* Début de chaque phrase, en secondes dans sa scène */
+const VOIX={"0a":.5,"0b":4.3,"1a":.4,"1b":5.3,"1c":9.5,"1d":13.7,"1e":17.9,"2a":.4,"2b":4.8,"2c":9.3,"2d":13.8,"2e":18.3,"3a":.4,"3b":5.1,"3c":7.5,"4a":.4,"4b":6.1,"4c":9.2,"5a":.4,"5b":5.3,"5c":12,"6a":.4,"6b":5.9,"6c":8.6,"7a":.4,"7b":3.9,"7c":7.3};
+async function charger(ac){return Object.fromEntries(await Promise.all(Object.keys(VOIX).map(async k=>[k,await ac.decodeAudioData(await(await fetch("/voix/"+k+".mp3")).arrayBuffer())])))}
+function parler(ac,dest,t0,sons,m){
+  const v=ac.createGain();v.gain.value=1.15;v.connect(dest);
+  for(const k in VOIX){const n=ac.createBufferSource(),t=t0+SC[+k[0]].t0+VOIX[k];n.buffer=sons[k];n.connect(v);n.start(t);
+    m.gain.setTargetAtTime(.14,t-.15,.08);m.gain.setTargetAtTime(.42,t+sons[k].duration-.5,.25)}
+}
+async function filmer(){
+  const ac=new AudioContext();await ac.resume();const d=ac.createMediaStreamDestination();
+  const st=cv.captureStream(30);d.stream.getAudioTracks().forEach(a=>st.addTrack(a));
+  const type=["video/mp4;codecs=avc1.42E01F,mp4a.40.2","video/mp4"].find(x=>MediaRecorder.isTypeSupported(x));
+  if(!type)throw Error("mp4 non pris en charge");
+  const r=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:1700000,audioBitsPerSecond:128000}),b=[];r.ondataavailable=e=>b.push(e.data);
+  const fin=new Promise(k=>r.onstop=k);const sons=await charger(ac),lim=ac.createDynamicsCompressor();lim.threshold.value=-6;lim.ratio.value=12;lim.connect(d);draw(0);r.start();const t0=ac.currentTime+.3;parler(ac,lim,t0,sons,musique(ac,lim,t0));
+  let n=0;await new Promise(k=>{(function f(){const t=ac.currentTime-t0;if(t>=DUREE-.05)return k();draw(Math.max(0,t));n++;requestAnimationFrame(f)})()});
+  r.stop();await fin;await fetch("/fini?n="+n+"&d="+DUREE,{method:"POST",body:new Blob(b)});
+}
+if(location.search==="?filmer")filmer().catch(e=>fetch("/erreur",{method:"POST",body:String(e)}));else draw(+location.search.slice(1)||3);
+</script></body></html>
